@@ -7,6 +7,7 @@
 #include "cache_impl.h"
 #include "memory.h"
 #include "stats.h"
+#include <stddef.h>
 
 static L1Line *find_line_sa2(Cache *cache, uint32_t address) {
     uint32_t block = address / BLOCK_SIZE;
