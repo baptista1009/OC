@@ -34,8 +34,8 @@
 
     /* Vai buscar o bloco alinhado e deixa-o limpo. */
     memory_read_block(block * BLOCK_SIZE, line->data);
-    line->valid = 1;
-    line->dirty = 0;
+    line->valid = true;
+    line->dirty = false;
     line->tag = tag;
     return line;
  }
