@@ -19,9 +19,9 @@ kernel:
 loop:
     lw t0,0(a0)
     lw t1,0(a1)
+    addi a0,a0,4
     mul t0,t0,t1
     add a3,a3,t0
-    addi a0,a0,4
     addi a1,a1,4
     addi a2,a2,-1
     bne a2,zero,loop

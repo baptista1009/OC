@@ -1,22 +1,76 @@
 Use N = 8. Copy both whole-program counters at exit.
 Program               Forwarding     Instructions     Cycles
-baseline               off
-baseline               on
-reordered              on
-optimised              on
-GCC -O0                on
-GCC -O2                on
-GCC -O3                on
-challenge              on
+baseline               off               79            159
+baseline               on                79            111
+reordered              on                79            103
+optimised              on                58             72
+GCC -O0                on               198            300
+GCC -O2                on                73             97
+GCC -O3                on                73             97
+challenge              on                54             66
 
 Q1. Forwarding experiment (1 mark):
+Apenas o Cycles muda, de 159 para 111, as Instructions continuam a ser 79 em ambos os casos,
+porque o programa é o mesmo.
+Sem forwarding, quando uma instrução precisa do resultado da anterior, tem de
+esperar que esta seja escrita no registo. Por exemplo, o add fica parado à
+espera do t0 que vem do mul. Com forwarding esse valor passa diretamente e o
+add já não espera.
+Mesmo com forwarding há 1 ciclo de espera por volta, porque o mul precisa
+do t1 da instrução lw.
 
 Q2. Reordering experiment (1 mark):
+Movemos o addi a0,a0,4 para entre lw t1,0(a1) e mul.
+Isto é possível porque o lw t0,0(a0) já usou o a0, e o mul e o add não usam esse
+registo, por isso o resultado não muda (continua a dar -2).
+Antes, o mul ficava 1 ciclo parado à espera do t1. Agora esse ciclo é
+aproveitado pelo addi. Como são 8 voltas, pouparam-se 8 ciclos (111 para 103). As
+instruções continuam a ser 79, porque só mudamos a ordem.
 
 Q3. Unroll factor and remainder (1 mark):
+Escolhemos fazer 4 produtos por volta. Medimos os ciclos com 2, 4 e 8:
+  Produtos    N = 8     N = 7
+  2           84        76
+  4           72        76
+  8           66        98
+O 8 é o mais rápido com N = 8, mas com N = 7 fica bem pior, porque nunca entra
+no loop grande e faz tudo um a um. O 4 é bom nos dois casos.
+ 
+Os valores de q e k que são carregados na mesma volta precisam de registos
+separados, senão um lw apagava o valor de outro. São 8: t0 a t5, a4 e a5. A
+soma fica sempre no a3.
+
+Quando N não é múltiplo de 4, o loop grande faz os grupos de 4 e um loop
+pequeno faz os que sobram, um a um. Por exemplo, com N = 7 faz uma volta
+grande (4 produtos) e três pequenas. Com N = 0 não entra em nenhum e devolve 0.
 
 Q4a. Explain the three GCC levels using your assembly and measurements (1 mark).
 Source consulted (link):
+https://gcc.gnu.org/onlinedocs/gcc-14.2.0/gcc/Optimize-Options.html
+
+-O0: quase não otimiza, serve para compilar depressa e fazer debug. Vê-se no
+assembly que as variáveis estão na stack: em cada volta lê o i com
+lw a5,-24(s0) e guarda a soma com sw a5,-20(s0). Por isso é o mais lento, com
+198 instruções e 300 ciclos.
+
+-O2: faz a maior parte das otimizações. As variáveis ficam em registos e o
+loop passa a ter só 7 instruções. Também põe dois addi entre o segundo lw e o
+mul, por isso o mul não tem de esperar. Desce para 73 instruções e 97 ciclos.
+
+-O3: junta mais otimizações às do -O2, mas aqui o assembly ficou
+igual, por isso deu os mesmos 73 e 97.
 
 Q4b. Compare your experiment with its starting version and the fastest GCC run (1 mark).
-Starting file for challenge.s:
+Starting file for challenge.s: optimised.s
+
+Partimos do optimised.s e passamos de 4 para 8 produtos por volta. Os registos são
+os mesmos: fazem-se 4 produtos, somam-se ao a3 e volta-se a usar os registos para os
+outros 4.
+Ganhou às duas versões com N = 8:
+  - challenge.s: 66 ciclos
+  - optimised.s: 72 ciclos (mais 6)
+  - GCC -O2 e -O3: 97 ciclos (mais 31)
+É mais rápido porque com N = 8 basta uma volta do loop, por isso atualiza os
+ponteiros e o contador menos vezes e tem menos um salto para trás.
+A desvantagem é quando sobram elementos: com N = 7 demora 98 ciclos, e o
+optimised.s demora 76.
